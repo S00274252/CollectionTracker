@@ -9,6 +9,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.example.collectiontracker.ui.theme.spacing
+import com.example.collectiontracker.data.local.ItemCondition
+import com.example.collectiontracker.ui.theme.conditionColors
+
 @Composable
 fun ConditionBadge(text: String, background: Color, textColor: Color) {
     Text(
@@ -22,4 +25,16 @@ fun ConditionBadge(text: String, background: Color, textColor: Color) {
                 vertical = MaterialTheme.spacing.extraSmall
             )
     )
+}
+
+@Composable
+fun ConditionBadge(condition: ItemCondition) {
+    val colors = MaterialTheme.conditionColors
+    val background = when (condition) {
+        ItemCondition.MINT -> colors.mint
+        ItemCondition.GOOD -> colors.good
+        ItemCondition.FAIR -> colors.fair
+        ItemCondition.POOR -> colors.poor
+    }
+    ConditionBadge(text = condition.label, background = background, textColor = colors.onBadge)
 }

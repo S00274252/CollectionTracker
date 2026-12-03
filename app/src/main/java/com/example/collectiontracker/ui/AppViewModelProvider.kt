@@ -1,0 +1,19 @@
+package com.example.collectiontracker.ui
+
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory
+import androidx.lifecycle.viewmodel.CreationExtras
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.collectiontracker.CollectionTrackerApp
+import com.example.collectiontracker.ui.screens.list.CollectionListViewModel
+
+object AppViewModelProvider {
+    val Factory = viewModelFactory {
+        initializer {
+            CollectionListViewModel(collectionTrackerApp().container.itemRepository)
+        }
+    }
+}
+
+fun CreationExtras.collectionTrackerApp(): CollectionTrackerApp =
+    this[AndroidViewModelFactory.APPLICATION_KEY] as CollectionTrackerApp

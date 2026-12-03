@@ -1,36 +1,90 @@
 package com.example.collectiontracker.ui.screens.list
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.collectiontracker.data.local.CollectionItem
+import com.example.collectiontracker.data.local.DemoData
+import com.example.collectiontracker.ui.AppViewModelProvider
 import com.example.collectiontracker.ui.components.AppTopBar
+import com.example.collectiontracker.ui.components.ConditionBadge
 import com.example.collectiontracker.ui.theme.CollectionTrackerTheme
+import com.example.collectiontracker.ui.theme.ThemeMode
 import com.example.collectiontracker.ui.theme.spacing
+import com.example.collectiontracker.ui.util.formatValue
 
 @Composable
 fun CollectionListScreen(
     onItemClick: (Long) -> Unit,
     onAddClick: () -> Unit,
-    onSettingsClick: () -> Unit
+    onSettingsClick: () -> Unit,
+    viewModel: CollectionListViewModel = viewModel(factory = AppViewModelProvider.Factory)
 ) {
-    // Temporary fake data so the Detail screen can be reached
-    val placeholderIds = listOf(1L, 2L, 3L)
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
+
+    CollectionListContent(
+        uiState = uiState,
+        searchQuery = searchQuery,
+        onSearchQueryChange = viewModel::onSearchQueryChange,
+        onItemClick = onItemClick,
+        onAddClick = onAddClick,
+        onSettingsClick = onSettingsClick,
+        onLoadDemoItems = viewModel::addDemoItems
+    )
+}
+
+@Composable
+fun CollectionListContent(
+    uiState: CollectionListUiState,
+    searchQuery: String,
+    onSearchQueryChange: (String) -> Unit,
+    onItemClick: (Long) -> Unit,
+    onAddClick: () -> Unit,
+    onSettingsClick: () -> Unit,
+    onLoadDemoItems: () -> Unit
+) {
     val spacing = MaterialTheme.spacing
 
     Scaffold(
@@ -50,33 +104,221 @@ fun CollectionListScreen(
             }
         }
     ) { innerPadding ->
-        LazyColumn(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(spacing.medium),
-            verticalArrangement = Arrangement.spacedBy(spacing.small)
+                .padding(innerPadding)
+                .padding(horizontal = spacing.medium)
         ) {
-            items(placeholderIds) { id ->
-                Card(
-                    onClick = { onItemClick(id) },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = "Sample item #$id",
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.padding(spacing.medium)
-                    )
+            SummaryCard(count = uiState.totalCount, totalValue = uiState.totalValue)
+            Spacer(Modifier.height(spacing.small))
+            SearchField(query = searchQuery, onQueryChange = onSearchQueryChange)
+            Spacer(Modifier.height(spacing.small))
+
+            when {
+                uiState.isLoading -> {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                }
+                uiState.totalCount == 0 -> EmptyCollection(onLoadDemoItems = onLoadDemoItems)
+                uiState.items.isEmpty() -> NoSearchResults(query = searchQuery)
+                else -> {
+                    LazyColumn(
+                        verticalArrangement = Arrangement.spacedBy(spacing.small),
+                        contentPadding = PaddingValues(bottom = 88.dp)
+                    ) {
+                        items(uiState.items, key = { it.id }) { item ->
+                            ItemCard(item = item, onClick = { onItemClick(item.id) })
+                        }
+                    }
                 }
             }
         }
     }
 }
-
-@Preview(showBackground = true)
 @Composable
-private fun CollectionListScreenPreview() {
+private fun SummaryCard(count: Int, totalValue: Double) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+        )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(MaterialTheme.spacing.medium),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column {
+                Text("Items", style = MaterialTheme.typography.labelMedium)
+                Text("$count", style = MaterialTheme.typography.headlineMedium)
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text("Total value", style = MaterialTheme.typography.labelMedium)
+                Text(formatValue(totalValue), style = MaterialTheme.typography.headlineMedium)
+            }
+        }
+    }
+}
+@Composable
+private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        modifier = Modifier.fillMaxWidth(),
+        placeholder = { Text("Search by name or category") },
+        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+        trailingIcon = {
+            if (query.isNotEmpty()) {
+                IconButton(onClick = { onQueryChange("") }) {
+                    Icon(Icons.Filled.Clear, contentDescription = "Clear search")
+                }
+            }
+        },
+        singleLine = true
+    )
+}
+@Composable
+private fun ItemCard(item: CollectionItem, onClick: () -> Unit) {
+    val spacing = MaterialTheme.spacing
+
+    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.padding(spacing.medium),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(MaterialTheme.shapes.small)
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Outlined.Image,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Spacer(Modifier.width(spacing.medium))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    item.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    item.category,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(spacing.extraSmall))
+                ConditionBadge(condition = item.condition)
+            }
+
+            Spacer(Modifier.width(spacing.small))
+
+            Text(
+                formatValue(item.value),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.secondary
+            )
+        }
+    }
+}
+@Composable
+private fun EmptyCollection(onLoadDemoItems: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(MaterialTheme.spacing.large),
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(
+            Icons.Outlined.Inventory2,
+            contentDescription = null,
+            modifier = Modifier.size(64.dp),
+            tint = MaterialTheme.colorScheme.primary
+        )
+        Text("Your collection is empty", style = MaterialTheme.typography.titleLarge)
+        Text(
+            "Tap + to add your first item, or load some demo items to try the app.",
+            textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Button(onClick = onLoadDemoItems) { Text("Load demo items") }
+    }
+}
+@Composable
+private fun NoSearchResults(query: String) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(MaterialTheme.spacing.large),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            "No items match \"$query\"",
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+private val previewItems = DemoData.items.mapIndexed { index, item -> item.copy(id = index + 1L) }
+
+@Preview(name = "List – light", showBackground = true)
+@Composable
+private fun CollectionListPreview() {
+    CollectionTrackerTheme(themeMode = ThemeMode.LIGHT) {
+        CollectionListContent(
+            uiState = CollectionListUiState(
+                items = previewItems,
+                totalCount = previewItems.size,
+                totalValue = previewItems.sumOf { it.value },
+                isLoading = false
+            ),
+            searchQuery = "",
+            onSearchQueryChange = {}, onItemClick = {}, onAddClick = {},
+            onSettingsClick = {}, onLoadDemoItems = {}
+        )
+    }
+}
+
+@Preview(name = "List – dark", showBackground = true)
+@Composable
+private fun CollectionListDarkPreview() {
+    CollectionTrackerTheme(themeMode = ThemeMode.DARK) {
+        CollectionListContent(
+            uiState = CollectionListUiState(
+                items = previewItems,
+                totalCount = previewItems.size,
+                totalValue = previewItems.sumOf { it.value },
+                isLoading = false
+            ),
+            searchQuery = "",
+            onSearchQueryChange = {}, onItemClick = {}, onAddClick = {},
+            onSettingsClick = {}, onLoadDemoItems = {}
+        )
+    }
+}
+
+@Preview(name = "List – empty", showBackground = true)
+@Composable
+private fun CollectionListEmptyPreview() {
     CollectionTrackerTheme {
-        CollectionListScreen(onItemClick = {}, onAddClick = {}, onSettingsClick = {})
+        CollectionListContent(
+            uiState = CollectionListUiState(isLoading = false),
+            searchQuery = "",
+            onSearchQueryChange = {}, onItemClick = {}, onAddClick = {},
+            onSettingsClick = {}, onLoadDemoItems = {}
+        )
     }
 }
