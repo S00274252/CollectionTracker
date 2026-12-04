@@ -35,7 +35,6 @@ fun AppNavHost(
                     navController.navigate(Screen.AddEditItem.createRoute())
                 },
                 onSettingsClick = {
-                    // launchSingleTop: tapping Settings twice doesn't stack two copies
                     navController.navigate(Screen.Settings.route) { launchSingleTop = true }
                 }
             )
@@ -46,17 +45,17 @@ fun AppNavHost(
             arguments = listOf(
                 navArgument(Screen.ItemDetail.ARG_ITEM_ID) { type = NavType.LongType }
             )
-        ) { backStackEntry ->
-            val itemId = backStackEntry.arguments?.getLong(Screen.ItemDetail.ARG_ITEM_ID) ?: 0L
+        ) {
             ItemDetailScreen(
-                itemId = itemId,
                 onBack = { navController.navigateUp() },
                 onEditClick = { id ->
                     navController.navigate(Screen.AddEditItem.createRoute(id))
-                }
+                },
+                onDeleted = { navController.navigateUp() }
             )
         }
-            composable(
+
+        composable(
             route = Screen.AddEditItem.route,
             arguments = listOf(
                 navArgument(Screen.AddEditItem.ARG_ITEM_ID) {
@@ -64,11 +63,8 @@ fun AppNavHost(
                     defaultValue = Screen.AddEditItem.NEW_ITEM_ID
                 }
             )
-        ) { backStackEntry ->
-            val itemId = backStackEntry.arguments?.getLong(Screen.AddEditItem.ARG_ITEM_ID)
-                ?: Screen.AddEditItem.NEW_ITEM_ID
+        ) {
             AddEditItemScreen(
-                itemId = itemId,
                 onBack = { navController.navigateUp() },
                 onSaved = { navController.navigateUp() },
                 onTakePhotoClick = { navController.navigate(Screen.Camera.route) }
