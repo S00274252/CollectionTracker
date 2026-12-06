@@ -12,6 +12,7 @@ import com.example.collectiontracker.data.local.ItemCondition
 import com.example.collectiontracker.ui.navigation.Screen
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import com.example.collectiontracker.data.PhotoStorage
 
 data class ItemFormState(
     val name: String = "",
@@ -71,10 +72,9 @@ fun CollectionItem.toFormState(): ItemFormState = ItemFormState(
 )
 
 class AddEditItemViewModel(
-    savedStateHandle: SavedStateHandle,
+    private val savedStateHandle: SavedStateHandle,
     private val itemRepository: ItemRepository
 ) : ViewModel() {
-
     private val itemId: Long =
         savedStateHandle.get<Long>(Screen.AddEditItem.ARG_ITEM_ID) ?: Screen.AddEditItem.NEW_ITEM_ID
 
@@ -96,6 +96,8 @@ class AddEditItemViewModel(
 
     private var originalItem: CollectionItem? = null
 
+    private var saved = false
+
     val errors: FormErrors
         get() = formState.validate()
 
@@ -115,11 +117,16 @@ class AddEditItemViewModel(
             }
         }
     }
-
     fun updateForm(newState: ItemFormState) {
         formState = newState
     }
-
+    fun onPhotoTaken(path: String) {
+        val previous = formState.photoPath
+        if (previous != null && previous != originalItem?.photoPath) {
+            PhotoStorage.deletePhoto(previous)
+        }
+        formState = formState.copy(photoPath = path)
+    }
     suspend fun saveItem(): Boolean {
         if (isSaving) return false
         if (formState.validate().hasErrors) {
@@ -136,11 +143,24 @@ class AddEditItemViewModel(
                 itemRepository.updateItem(
                     formState.toItem(id = original.id, dateAdded = original.dateAdded)
                 )
+                if (original.photoPath != null && original.photoPath != formState.photoPath) {
+                    PhotoStorage.deletePhoto(original.photoPath)
+                }
             }
             initialFormState = formState
+            saved = true
             return true
         } finally {
             isSaving = false
         }
+    }
+    override fun onCleared() {
+        if (!saved) {
+            val newPhoto = formState.photoPath
+            if (newPhoto != null && newPhoto != originalItem?.photoPath) {
+                PhotoStorage.deletePhoto(newPhoto)
+            }
+        }
+        super.onCleared()
     }
 }

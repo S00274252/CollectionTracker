@@ -1,7 +1,9 @@
 package com.example.collectiontracker.ui.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -63,18 +65,31 @@ fun AppNavHost(
                     defaultValue = Screen.AddEditItem.NEW_ITEM_ID
                 }
             )
-        ) {
+        ) { backStackEntry ->
+            val photoResult by backStackEntry.savedStateHandle
+                .getStateFlow<String?>(Screen.Camera.RESULT_PHOTO_PATH, null)
+                .collectAsStateWithLifecycle()
+
             AddEditItemScreen(
                 onBack = { navController.navigateUp() },
                 onSaved = { navController.navigateUp() },
-                onTakePhotoClick = { navController.navigate(Screen.Camera.route) }
+                onTakePhotoClick = { navController.navigate(Screen.Camera.route) },
+                photoResult = photoResult,
+                onPhotoResultConsumed = {
+                    backStackEntry.savedStateHandle[Screen.Camera.RESULT_PHOTO_PATH] = null
+                }
             )
         }
 
         composable(Screen.Camera.route) {
             CameraScreen(
                 onBack = { navController.navigateUp() },
-                onPhotoTaken = { navController.navigateUp() }
+                onPhotoTaken = { path ->
+                    navController.previousBackStackEntry
+                        ?.savedStateHandle
+                        ?.set(Screen.Camera.RESULT_PHOTO_PATH, path)
+                    navController.navigateUp()
+                }
             )
         }
 

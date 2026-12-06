@@ -52,6 +52,11 @@ import com.example.collectiontracker.ui.components.AppTopBar
 import com.example.collectiontracker.ui.theme.CollectionTrackerTheme
 import com.example.collectiontracker.ui.theme.spacing
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
+import com.example.collectiontracker.ui.components.ItemPhoto
 
 private val CATEGORY_SUGGESTIONS = listOf("Trading cards", "Sneakers", "Vinyl", "Lego")
 
@@ -60,9 +65,18 @@ fun AddEditItemScreen(
     onBack: () -> Unit,
     onSaved: () -> Unit,
     onTakePhotoClick: () -> Unit,
+    photoResult: String? = null,
+    onPhotoResultConsumed: () -> Unit = {},
     viewModel: AddEditItemViewModel = viewModel(factory = AppViewModelProvider.Factory)
 ) {
     val scope = rememberCoroutineScope()
+
+    LaunchedEffect(photoResult) {
+        if (photoResult != null) {
+            viewModel.onPhotoTaken(photoResult)
+            onPhotoResultConsumed()
+        }
+    }
 
     AddEditItemContent(
         isNewItem = viewModel.isNewItem,
@@ -211,6 +225,17 @@ fun AddEditItemContent(
                     minLines = 3,
                     modifier = Modifier.fillMaxWidth()
                 )
+
+                if (formState.photoPath != null) {
+                    ItemPhoto(
+                        photoPath = formState.photoPath,
+                        contentDescription = "Item photo",
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(200.dp)
+                            .clip(MaterialTheme.shapes.large)
+                    )
+                }
 
                 OutlinedButton(onClick = onTakePhotoClick, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Filled.CameraAlt, contentDescription = null)

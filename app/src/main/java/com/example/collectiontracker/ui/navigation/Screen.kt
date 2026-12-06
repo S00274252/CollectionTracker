@@ -13,7 +13,9 @@ sealed class Screen(val route: String) {
 
         fun createRoute(itemId: Long = NEW_ITEM_ID) = "add_edit_item?itemId=$itemId"
     }
-    data object Camera : Screen("camera")
+    data object Camera : Screen("camera") {
+        const val RESULT_PHOTO_PATH = "photo_path"
+    }
 
     data object Settings : Screen("settings")
 }

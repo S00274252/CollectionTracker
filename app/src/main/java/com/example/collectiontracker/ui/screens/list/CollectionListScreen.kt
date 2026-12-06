@@ -20,7 +20,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -49,6 +48,7 @@ import com.example.collectiontracker.data.local.DemoData
 import com.example.collectiontracker.ui.AppViewModelProvider
 import com.example.collectiontracker.ui.components.AppTopBar
 import com.example.collectiontracker.ui.components.ConditionBadge
+import com.example.collectiontracker.ui.components.ItemPhoto
 import com.example.collectiontracker.ui.theme.CollectionTrackerTheme
 import com.example.collectiontracker.ui.theme.ThemeMode
 import com.example.collectiontracker.ui.theme.spacing
@@ -198,10 +198,13 @@ private fun ItemCard(item: CollectionItem, onClick: () -> Unit) {
                     .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    Icons.Outlined.Image,
+                ItemPhoto(
+                    photoPath = item.photoPath,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    modifier = Modifier
+                        .size(56.dp)
+                        .clip(MaterialTheme.shapes.small),
+                    maxSizePx = 200
                 )
             }
 

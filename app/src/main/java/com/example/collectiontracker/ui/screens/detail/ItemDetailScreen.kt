@@ -48,6 +48,7 @@ import com.example.collectiontracker.ui.theme.CollectionTrackerTheme
 import com.example.collectiontracker.ui.theme.spacing
 import com.example.collectiontracker.ui.util.formatDate
 import com.example.collectiontracker.ui.util.formatValue
+import com.example.collectiontracker.ui.components.ItemPhoto
 import kotlinx.coroutines.launch
 
 @Composable
@@ -162,11 +163,13 @@ private fun ItemDetails(item: CollectionItem) {
                 .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                Icons.Outlined.Image,
-                contentDescription = "No photo yet",
-                modifier = Modifier.size(64.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            ItemPhoto(
+                photoPath = item.photoPath,
+                contentDescription = "Photo of ${item.name}",
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(220.dp)
+                    .clip(MaterialTheme.shapes.large)
             )
         }
 

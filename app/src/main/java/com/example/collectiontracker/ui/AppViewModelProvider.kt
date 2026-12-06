@@ -9,6 +9,7 @@ import com.example.collectiontracker.CollectionTrackerApp
 import com.example.collectiontracker.ui.screens.detail.ItemDetailViewModel
 import com.example.collectiontracker.ui.screens.edit.AddEditItemViewModel
 import com.example.collectiontracker.ui.screens.list.CollectionListViewModel
+import com.example.collectiontracker.ui.screens.camera.CameraViewModel
 
 object AppViewModelProvider {
     val Factory = viewModelFactory {
@@ -26,6 +27,9 @@ object AppViewModelProvider {
                 createSavedStateHandle(),
                 collectionTrackerApp().container.itemRepository
             )
+        }
+        initializer {
+            CameraViewModel(collectionTrackerApp())
         }
     }
 }

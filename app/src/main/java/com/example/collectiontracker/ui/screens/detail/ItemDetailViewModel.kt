@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.collectiontracker.data.ItemRepository
 import com.example.collectiontracker.data.local.CollectionItem
 import com.example.collectiontracker.ui.navigation.Screen
+import com.example.collectiontracker.data.PhotoStorage
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -39,6 +40,7 @@ class ItemDetailViewModel(
         val current = uiState.value
         if (current is ItemDetailUiState.Success) {
             itemRepository.deleteItem(current.item)
+            PhotoStorage.deletePhoto(current.item.photoPath)   // remove the file too
         }
     }
 }
