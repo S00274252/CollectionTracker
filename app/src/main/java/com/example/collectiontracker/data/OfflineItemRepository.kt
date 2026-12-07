@@ -10,7 +10,7 @@ class OfflineItemRepository(private val itemDao: ItemDao) : ItemRepository {
 
     override fun getItemStream(id: Long): Flow<CollectionItem?> = itemDao.getItem(id)
 
-    override suspend fun getRandomItem(): CollectionItem? = itemDao.getRandomItem()
+    override suspend fun getRandomItem(excludeId: Long): CollectionItem? = itemDao.getRandomItem(excludeId)
 
     override suspend fun getItemCount(): Int = itemDao.getItemCount()
 

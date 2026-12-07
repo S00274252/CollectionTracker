@@ -53,6 +53,22 @@ class CollectionListViewModel(
         _searchQuery.value = query
     }
 
+    private val _randomItem = MutableStateFlow<CollectionItem?>(null)
+
+    val randomItem: StateFlow<CollectionItem?> = _randomItem.asStateFlow()
+
+    fun showRandomItem() {
+        viewModelScope.launch {
+            val current = _randomItem.value
+            val next = itemRepository.getRandomItem(excludeId = current?.id ?: -1L)
+            _randomItem.value = next ?: current
+        }
+    }
+
+    fun dismissRandomItem() {
+        _randomItem.value = null
+    }
+
     fun addDemoItems() {
         viewModelScope.launch {
             DemoData.items.forEach { itemRepository.insertItem(it) }

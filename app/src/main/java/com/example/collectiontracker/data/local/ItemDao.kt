@@ -16,8 +16,8 @@ interface ItemDao {
     @Query("SELECT * FROM items WHERE id = :id")
     fun getItem(id: Long): Flow<CollectionItem?>
 
-    @Query("SELECT * FROM items ORDER BY RANDOM() LIMIT 1")
-    suspend fun getRandomItem(): CollectionItem?
+    @Query("SELECT * FROM items WHERE id != :excludeId ORDER BY RANDOM() LIMIT 1")
+    suspend fun getRandomItem(excludeId: Long): CollectionItem?
 
     @Query("SELECT COUNT(*) FROM items")
     suspend fun getItemCount(): Int

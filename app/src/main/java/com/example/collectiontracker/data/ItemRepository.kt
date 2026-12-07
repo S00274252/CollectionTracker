@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.Flow
 interface ItemRepository {
     fun getAllItemsStream(): Flow<List<CollectionItem>>
     fun getItemStream(id: Long): Flow<CollectionItem?>
-    suspend fun getRandomItem(): CollectionItem?
+    suspend fun getRandomItem(excludeId: Long = -1L): CollectionItem?
     suspend fun getItemCount(): Int
     suspend fun getTotalValue(): Double
     suspend fun insertItem(item: CollectionItem): Long

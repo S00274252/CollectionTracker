@@ -53,6 +53,16 @@ import com.example.collectiontracker.ui.theme.CollectionTrackerTheme
 import com.example.collectiontracker.ui.theme.ThemeMode
 import com.example.collectiontracker.ui.theme.spacing
 import com.example.collectiontracker.ui.util.formatValue
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import com.example.collectiontracker.sensors.ShakeEffect
 
 @Composable
 fun CollectionListScreen(
@@ -63,6 +73,13 @@ fun CollectionListScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
+    val randomItem by viewModel.randomItem.collectAsStateWithLifecycle()
+    val haptic = LocalHapticFeedback.current
+
+    ShakeEffect(enabled = uiState.totalCount > 0) {
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)  // a buzz confirms the shake
+        viewModel.showRandomItem()
+    }
 
     CollectionListContent(
         uiState = uiState,
@@ -71,7 +88,10 @@ fun CollectionListScreen(
         onItemClick = onItemClick,
         onAddClick = onAddClick,
         onSettingsClick = onSettingsClick,
-        onLoadDemoItems = viewModel::addDemoItems
+        onLoadDemoItems = viewModel::addDemoItems,
+        randomItem = randomItem,
+        onShuffleClick = viewModel::showRandomItem,
+        onDismissRandomItem = viewModel::dismissRandomItem
     )
 }
 
@@ -83,7 +103,10 @@ fun CollectionListContent(
     onItemClick: (Long) -> Unit,
     onAddClick: () -> Unit,
     onSettingsClick: () -> Unit,
-    onLoadDemoItems: () -> Unit
+    onLoadDemoItems: () -> Unit,
+    randomItem: CollectionItem? = null,
+    onShuffleClick: () -> Unit = {},
+    onDismissRandomItem: () -> Unit = {}
 ) {
     val spacing = MaterialTheme.spacing
 
@@ -92,6 +115,12 @@ fun CollectionListContent(
             AppTopBar(
                 title = "My Collection",
                 actions = {
+                    IconButton(
+                        onClick = onShuffleClick,
+                        enabled = uiState.totalCount > 0
+                    ) {
+                        Icon(Icons.Filled.Shuffle, contentDescription = "Show a random item")
+                    }
                     IconButton(onClick = onSettingsClick) {
                         Icon(Icons.Filled.Settings, contentDescription = "Settings")
                     }
@@ -135,6 +164,18 @@ fun CollectionListContent(
                 }
             }
         }
+    }
+
+    randomItem?.let { item ->
+        RandomItemSheet(
+            item = item,
+            onShuffleAgain = onShuffleClick,
+            onViewItem = {
+                onDismissRandomItem()
+                onItemClick(item.id)
+            },
+            onDismiss = onDismissRandomItem
+        )
     }
 }
 @Composable
@@ -273,6 +314,82 @@ private fun NoSearchResults(query: String) {
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun RandomItemSheet(
+    item: CollectionItem,
+    onShuffleAgain: () -> Unit,
+    onViewItem: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val spacing = MaterialTheme.spacing
+
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = spacing.medium)
+                .padding(bottom = spacing.large),
+            verticalArrangement = Arrangement.spacedBy(spacing.small),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                "Your random pick",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary
+            )
+
+            ItemPhoto(
+                photoPath = item.photoPath,
+                contentDescription = "Photo of ${item.name}",
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(180.dp)
+                    .clip(MaterialTheme.shapes.large)
+            )
+
+            Text(
+                item.name,
+                style = MaterialTheme.typography.headlineSmall,
+                textAlign = TextAlign.Center
+            )
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(spacing.small),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    item.category,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                ConditionBadge(condition = item.condition)
+            }
+
+            Text(
+                formatValue(item.value),
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.secondary
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(spacing.small)
+            ) {
+                OutlinedButton(onClick = onShuffleAgain, modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Filled.Shuffle, contentDescription = null)
+                    Spacer(Modifier.width(spacing.small))
+                    Text("Shuffle again")
+                }
+                Button(onClick = onViewItem, modifier = Modifier.weight(1f)) {
+                    Text("View item")
+                }
+            }
+        }
     }
 }
 private val previewItems = DemoData.items.mapIndexed { index, item -> item.copy(id = index + 1L) }
