@@ -14,13 +14,10 @@ import com.example.collectiontracker.ui.screens.detail.ItemDetailScreen
 import com.example.collectiontracker.ui.screens.edit.AddEditItemScreen
 import com.example.collectiontracker.ui.screens.list.CollectionListScreen
 import com.example.collectiontracker.ui.screens.settings.SettingsScreen
-import com.example.collectiontracker.ui.theme.ThemeMode
 
 @Composable
 fun AppNavHost(
     navController: NavHostController,
-    themeMode: ThemeMode,
-    onThemeModeChange: (ThemeMode) -> Unit,
     modifier: Modifier = Modifier
 ) {
     NavHost(
@@ -93,12 +90,9 @@ fun AppNavHost(
             )
         }
 
+        // Settings
         composable(Screen.Settings.route) {
-            SettingsScreen(
-                themeMode = themeMode,
-                onThemeModeChange = onThemeModeChange,
-                onBack = { navController.navigateUp() }
-            )
+            SettingsScreen(onBack = { navController.navigateUp() })
         }
     }
 }

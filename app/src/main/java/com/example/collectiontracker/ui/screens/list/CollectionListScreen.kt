@@ -52,8 +52,6 @@ import com.example.collectiontracker.ui.components.ItemPhoto
 import com.example.collectiontracker.ui.theme.CollectionTrackerTheme
 import com.example.collectiontracker.ui.theme.ThemeMode
 import com.example.collectiontracker.ui.theme.spacing
-import com.example.collectiontracker.ui.util.formatValue
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.filled.Shuffle
@@ -63,6 +61,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import com.example.collectiontracker.sensors.ShakeEffect
+import com.example.collectiontracker.ui.util.displayValue
+import androidx.compose.material.icons.outlined.Lock
+import com.example.collectiontracker.ui.util.LocalHideValues
 
 @Composable
 fun CollectionListScreen(
@@ -199,8 +200,19 @@ private fun SummaryCard(count: Int, totalValue: Double) {
                 Text("$count", style = MaterialTheme.typography.headlineMedium)
             }
             Column(horizontalAlignment = Alignment.End) {
-                Text("Total value", style = MaterialTheme.typography.labelMedium)
-                Text(formatValue(totalValue), style = MaterialTheme.typography.headlineMedium)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    // Lock icon tells why the values are hidden
+                    if (LocalHideValues.current) {
+                        Icon(
+                            Icons.Outlined.Lock,
+                            contentDescription = "Values hidden",
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(Modifier.width(MaterialTheme.spacing.extraSmall))
+                    }
+                    Text("Total value", style = MaterialTheme.typography.labelMedium)
+                }
+                Text(displayValue(totalValue), style = MaterialTheme.typography.headlineMedium)
             }
         }
     }
@@ -270,7 +282,7 @@ private fun ItemCard(item: CollectionItem, onClick: () -> Unit) {
             Spacer(Modifier.width(spacing.small))
 
             Text(
-                formatValue(item.value),
+                displayValue(item.value),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.secondary
             )
@@ -371,7 +383,7 @@ private fun RandomItemSheet(
             }
 
             Text(
-                formatValue(item.value),
+                displayValue(item.value),
                 style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.secondary
             )

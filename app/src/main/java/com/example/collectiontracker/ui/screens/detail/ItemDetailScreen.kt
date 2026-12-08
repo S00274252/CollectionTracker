@@ -47,8 +47,8 @@ import com.example.collectiontracker.ui.components.ConditionBadge
 import com.example.collectiontracker.ui.theme.CollectionTrackerTheme
 import com.example.collectiontracker.ui.theme.spacing
 import com.example.collectiontracker.ui.util.formatDate
-import com.example.collectiontracker.ui.util.formatValue
 import com.example.collectiontracker.ui.components.ItemPhoto
+import com.example.collectiontracker.ui.util.displayValue
 import kotlinx.coroutines.launch
 
 @Composable
@@ -188,7 +188,7 @@ private fun ItemDetails(item: CollectionItem) {
         }
 
         Text(
-            formatValue(item.value),
+            displayValue(item.value),
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.secondary
         )
