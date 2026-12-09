@@ -24,6 +24,7 @@ class DataStoreSettingsRepository(private val context: Context) : SettingsReposi
     private object Keys {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val HIDE_VALUES_WHEN_COVERED = booleanPreferencesKey("hide_values_when_covered")
+        val WEEKLY_SUMMARY_ENABLED = booleanPreferencesKey("weekly_summary_enabled")
     }
 
     override val settings: Flow<UserSettings> = context.settingsDataStore.data
@@ -37,7 +38,8 @@ class DataStoreSettingsRepository(private val context: Context) : SettingsReposi
                 themeMode = prefs[Keys.THEME_MODE]
                     ?.let { saved -> ThemeMode.entries.firstOrNull { it.name == saved } }
                     ?: ThemeMode.SYSTEM,
-                hideValuesWhenCovered = prefs[Keys.HIDE_VALUES_WHEN_COVERED] ?: true
+                hideValuesWhenCovered = prefs[Keys.HIDE_VALUES_WHEN_COVERED] ?: true,
+                weeklySummaryEnabled = prefs[Keys.WEEKLY_SUMMARY_ENABLED] ?: false
             )
         }
 
@@ -47,5 +49,9 @@ class DataStoreSettingsRepository(private val context: Context) : SettingsReposi
 
     override suspend fun setHideValuesWhenCovered(enabled: Boolean) {
         context.settingsDataStore.edit { prefs -> prefs[Keys.HIDE_VALUES_WHEN_COVERED] = enabled }
+    }
+
+    override suspend fun setWeeklySummaryEnabled(enabled: Boolean) {
+        context.settingsDataStore.edit { prefs -> prefs[Keys.WEEKLY_SUMMARY_ENABLED] = enabled }
     }
 }

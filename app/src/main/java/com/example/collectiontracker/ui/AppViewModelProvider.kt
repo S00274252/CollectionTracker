@@ -36,7 +36,10 @@ object AppViewModelProvider {
             MainViewModel(collectionTrackerApp().container.settingsRepository)
         }
         initializer {
-            SettingsViewModel(collectionTrackerApp().container.settingsRepository)
+            SettingsViewModel(
+                collectionTrackerApp().container.settingsRepository,
+                collectionTrackerApp().container.summaryScheduler
+            )
         }
     }
 }

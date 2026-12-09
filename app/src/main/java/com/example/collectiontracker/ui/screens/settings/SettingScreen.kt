@@ -39,6 +39,23 @@ import com.example.collectiontracker.ui.theme.CollectionTrackerTheme
 import com.example.collectiontracker.ui.theme.ThemeMode
 import com.example.collectiontracker.ui.theme.spacing
 import com.example.collectiontracker.ui.util.LocalHideValues
+import android.Manifest
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.NotificationsOff
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import com.example.collectiontracker.ui.util.formatDateTime
+import com.example.collectiontracker.work.SummaryNotification
 
 /** Connects SettingsViewModel to the UI */
 @Composable
@@ -47,16 +64,50 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory)
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val nextSummaryTime by viewModel.nextSummaryTime.collectAsStateWithLifecycle()
     val context = LocalContext.current
     // device doesn't gain or lose sensors while running it checked once
     val hasProximity = remember { context.hasProximitySensor() }
+
+    // Re-checked every time the screen resume
+    var canPostNotifications by remember { mutableStateOf(SummaryNotification.canPost(context)) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        canPostNotifications = SummaryNotification.canPost(context)
+    }
+
+    // Permission dialog. Only enable the feature if granted.
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        canPostNotifications = granted
+        if (granted) viewModel.setWeeklySummaryEnabled(true)
+    }
 
     SettingsContent(
         settings = settings,
         hasProximitySensor = hasProximity,
         onThemeModeChange = viewModel::setThemeMode,
         onHideValuesChange = viewModel::setHideValuesWhenCovered,
-        onBack = onBack
+        onBack = onBack,
+        nextSummaryTime = nextSummaryTime,
+        notificationsBlocked = !canPostNotifications,
+        onWeeklySummaryChange = { enabled ->
+            // Turning on without permission: ask first
+            if (enabled && !canPostNotifications) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                viewModel.setWeeklySummaryEnabled(enabled)
+            }
+        },
+        onSendSummaryNow = viewModel::sendSummaryNow,
+        onOpenAppSettings = {
+            context.startActivity(
+                Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", context.packageName, null)
+                )
+            )
+        }
     )
 }
 
@@ -68,7 +119,12 @@ fun SettingsContent(
     hasProximitySensor: Boolean,
     onThemeModeChange: (ThemeMode) -> Unit,
     onHideValuesChange: (Boolean) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    nextSummaryTime: Long? = null,
+    notificationsBlocked: Boolean = false,
+    onWeeklySummaryChange: (Boolean) -> Unit = {},
+    onSendSummaryNow: () -> Unit = {},
+    onOpenAppSettings: () -> Unit = {}
 ) {
     val spacing = MaterialTheme.spacing
     val valuesHiddenNow = LocalHideValues.current
@@ -137,6 +193,59 @@ fun SettingsContent(
                     headlineContent = { Text("Values right now") },
                     supportingContent = { Text(if (valuesHiddenNow) "Hidden" else "Visible") }
                 )
+            }
+            HorizontalDivider(modifier = Modifier.padding(vertical = spacing.medium))
+
+            // Notifications
+            SectionHeader("Notifications")
+            ListItem(
+                leadingContent = { Icon(Icons.Outlined.NotificationsActive, contentDescription = null) },
+                headlineContent = { Text("Weekly summary") },
+                supportingContent = { Text("Every Sunday at 18:00: how many items you have and their total value.") },
+                trailingContent = {
+                    Switch(
+                        checked = settings.weeklySummaryEnabled,
+                        onCheckedChange = onWeeklySummaryChange
+                    )
+                }
+            )
+
+            if (settings.weeklySummaryEnabled) {
+                // proves the work is really scheduled
+                ListItem(
+                    leadingContent = { Icon(Icons.Outlined.Schedule, contentDescription = null) },
+                    headlineContent = { Text("Next summary") },
+                    supportingContent = {
+                        Text(nextSummaryTime?.let { formatDateTime(it) } ?: "Scheduling…")
+                    }
+                )
+            }
+
+            if (notificationsBlocked) {
+                ListItem(
+                    leadingContent = {
+                        Icon(
+                            Icons.Outlined.NotificationsOff,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.error
+                        )
+                    },
+                    headlineContent = { Text("Notifications are blocked") },
+                    supportingContent = { Text("Allow notifications for Collection Tracker in system settings.") },
+                    trailingContent = {
+                        TextButton(onClick = onOpenAppSettings) { Text("Open") }
+                    }
+                )
+            }
+
+            OutlinedButton(
+                onClick = onSendSummaryNow,
+                enabled = !notificationsBlocked,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = spacing.medium)
+            ) {
+                Text("Send summary now")
             }
         }
     }
