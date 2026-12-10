@@ -10,6 +10,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.rememberNavController
@@ -50,8 +60,21 @@ class MainActivity : ComponentActivity() {
             CollectionTrackerTheme(themeMode = settings.themeMode) {
                 // Makes hide values available to every screen
                 CompositionLocalProvider(LocalHideValues provides hideValues) {
-                    val navController = rememberNavController()
-                    AppNavHost(navController = navController)
+                    // Theme background behind every screen
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = MaterialTheme.colorScheme.background
+                    ) {
+                        // In landscape keep content out of the camera cutout on the left/right edge
+                        Box(
+                            modifier = Modifier.windowInsetsPadding(
+                                WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)
+                            )
+                        ) {
+                            val navController = rememberNavController()
+                            AppNavHost(navController = navController)
+                        }
+                    }
                 }
             }
         }

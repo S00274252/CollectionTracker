@@ -45,6 +45,8 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.Schedule
@@ -52,6 +54,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.example.collectiontracker.ui.util.formatDateTime
@@ -132,120 +136,128 @@ fun SettingsContent(
     Scaffold(
         topBar = { AppTopBar(title = "Settings", onBack = onBack) }
     ) { innerPadding ->
-        Column(
+        // Box only centres the settings on wide screens
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(vertical = spacing.medium)
+                .padding(innerPadding),
+            contentAlignment = Alignment.TopCenter
         ) {
-            // Appearance
-            SectionHeader("Appearance")
-            Column(modifier = Modifier.padding(horizontal = spacing.medium)) {
-                Text("Theme", style = MaterialTheme.typography.bodyLarge)
-                Spacer(Modifier.height(spacing.small))
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    val modes = ThemeMode.entries
-                    modes.forEachIndexed { index, mode ->
-                        SegmentedButton(
-                            selected = mode == settings.themeMode,
-                            onClick = { onThemeModeChange(mode) },
-                            shape = SegmentedButtonDefaults.itemShape(index, modes.size)
-                        ) { Text(mode.label) }
+            // Column puts every setting under the previous one
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 640.dp)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(vertical = spacing.medium)
+            ) {
+                // Appearance
+                SectionHeader("Appearance")
+                Column(modifier = Modifier.padding(horizontal = spacing.medium)) {
+                    Text("Theme", style = MaterialTheme.typography.bodyLarge)
+                    Spacer(Modifier.height(spacing.small))
+                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                        val modes = ThemeMode.entries
+                        modes.forEachIndexed { index, mode ->
+                            SegmentedButton(
+                                selected = mode == settings.themeMode,
+                                onClick = { onThemeModeChange(mode) },
+                                shape = SegmentedButtonDefaults.itemShape(index, modes.size)
+                            ) { Text(mode.label) }
+                        }
                     }
                 }
-            }
 
-            HorizontalDivider(modifier = Modifier.padding(vertical = spacing.medium))
+                HorizontalDivider(modifier = Modifier.padding(vertical = spacing.medium))
 
-            // Privacy
-            SectionHeader("Privacy")
-            ListItem(
-                leadingContent = { Icon(Icons.Outlined.VisibilityOff, contentDescription = null) },
-                headlineContent = { Text("Hide values when covered") },
-                supportingContent = {
-                    Text(
-                        if (hasProximitySensor) {
-                            "Cover the top of the phone or place it face-down to hide all prices."
-                        } else {
-                            "Not available: this device has no proximity sensor."
+                // Privacy
+                SectionHeader("Privacy")
+                ListItem(
+                    leadingContent = { Icon(Icons.Outlined.VisibilityOff, contentDescription = null) },
+                    headlineContent = { Text("Hide values when covered") },
+                    supportingContent = {
+                        Text(
+                            if (hasProximitySensor) {
+                                "Cover the top of the phone or place it face-down to hide all prices."
+                            } else {
+                                "Not available: this device has no proximity sensor."
+                            }
+                        )
+                    },
+                    trailingContent = {
+                        Switch(
+                            checked = settings.hideValuesWhenCovered && hasProximitySensor,
+                            onCheckedChange = onHideValuesChange,
+                            enabled = hasProximitySensor
+                        )
+                    }
+                )
+
+                if (hasProximitySensor && settings.hideValuesWhenCovered) {
+                    ListItem(
+                        leadingContent = {
+                            Icon(
+                                if (valuesHiddenNow) Icons.Outlined.Lock else Icons.Outlined.LockOpen,
+                                contentDescription = null
+                            )
+                        },
+                        headlineContent = { Text("Values right now") },
+                        supportingContent = { Text(if (valuesHiddenNow) "Hidden" else "Visible") }
+                    )
+                }
+
+                HorizontalDivider(modifier = Modifier.padding(vertical = spacing.medium))
+
+                // Notifications
+                SectionHeader("Notifications")
+                ListItem(
+                    leadingContent = { Icon(Icons.Outlined.NotificationsActive, contentDescription = null) },
+                    headlineContent = { Text("Weekly summary") },
+                    supportingContent = { Text("Every Sunday at 18:00: how many items you have and their total value.") },
+                    trailingContent = {
+                        Switch(
+                            checked = settings.weeklySummaryEnabled,
+                            onCheckedChange = onWeeklySummaryChange
+                        )
+                    }
+                )
+
+                if (settings.weeklySummaryEnabled) {
+                    ListItem(
+                        leadingContent = { Icon(Icons.Outlined.Schedule, contentDescription = null) },
+                        headlineContent = { Text("Next summary") },
+                        supportingContent = {
+                            Text(nextSummaryTime?.let { formatDateTime(it) } ?: "Scheduling…")
                         }
                     )
-                },
-                trailingContent = {
-                    Switch(
-                        checked = settings.hideValuesWhenCovered && hasProximitySensor,
-                        onCheckedChange = onHideValuesChange,
-                        enabled = hasProximitySensor
+                }
+
+                if (notificationsBlocked) {
+                    ListItem(
+                        leadingContent = {
+                            Icon(
+                                Icons.Outlined.NotificationsOff,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                        },
+                        headlineContent = { Text("Notifications are blocked") },
+                        supportingContent = { Text("Allow notifications for Collection Tracker in system settings.") },
+                        trailingContent = {
+                            TextButton(onClick = onOpenAppSettings) { Text("Open") }
+                        }
                     )
                 }
-            )
 
-            // shows the sensor working
-            if (hasProximitySensor && settings.hideValuesWhenCovered) {
-                ListItem(
-                    leadingContent = {
-                        Icon(
-                            if (valuesHiddenNow) Icons.Outlined.Lock else Icons.Outlined.LockOpen,
-                            contentDescription = null
-                        )
-                    },
-                    headlineContent = { Text("Values right now") },
-                    supportingContent = { Text(if (valuesHiddenNow) "Hidden" else "Visible") }
-                )
-            }
-            HorizontalDivider(modifier = Modifier.padding(vertical = spacing.medium))
-
-            // Notifications
-            SectionHeader("Notifications")
-            ListItem(
-                leadingContent = { Icon(Icons.Outlined.NotificationsActive, contentDescription = null) },
-                headlineContent = { Text("Weekly summary") },
-                supportingContent = { Text("Every Sunday at 18:00: how many items you have and their total value.") },
-                trailingContent = {
-                    Switch(
-                        checked = settings.weeklySummaryEnabled,
-                        onCheckedChange = onWeeklySummaryChange
-                    )
+                OutlinedButton(
+                    onClick = onSendSummaryNow,
+                    enabled = !notificationsBlocked,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = spacing.medium)
+                ) {
+                    Text("Send summary now")
                 }
-            )
-
-            if (settings.weeklySummaryEnabled) {
-                // proves the work is really scheduled
-                ListItem(
-                    leadingContent = { Icon(Icons.Outlined.Schedule, contentDescription = null) },
-                    headlineContent = { Text("Next summary") },
-                    supportingContent = {
-                        Text(nextSummaryTime?.let { formatDateTime(it) } ?: "Scheduling…")
-                    }
-                )
-            }
-
-            if (notificationsBlocked) {
-                ListItem(
-                    leadingContent = {
-                        Icon(
-                            Icons.Outlined.NotificationsOff,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error
-                        )
-                    },
-                    headlineContent = { Text("Notifications are blocked") },
-                    supportingContent = { Text("Allow notifications for Collection Tracker in system settings.") },
-                    trailingContent = {
-                        TextButton(onClick = onOpenAppSettings) { Text("Open") }
-                    }
-                )
-            }
-
-            OutlinedButton(
-                onClick = onSendSummaryNow,
-                enabled = !notificationsBlocked,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = spacing.medium)
-            ) {
-                Text("Send summary now")
             }
         }
     }

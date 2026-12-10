@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -49,6 +50,7 @@ import com.example.collectiontracker.ui.theme.spacing
 import com.example.collectiontracker.ui.util.formatDate
 import com.example.collectiontracker.ui.components.ItemPhoto
 import com.example.collectiontracker.ui.util.displayValue
+import com.example.collectiontracker.ui.util.isWideLayout
 import kotlinx.coroutines.launch
 
 @Composable
@@ -144,24 +146,45 @@ fun ItemDetailContent(
         )
     }
 }
+/** In Portrait photo on top
+ * In Landscape photo left, info right. */
 @Composable
 private fun ItemDetails(item: CollectionItem) {
     val spacing = MaterialTheme.spacing
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(spacing.medium),
-        verticalArrangement = Arrangement.spacedBy(spacing.small)
-    ) {
-        Box(
+    if (isWideLayout()) {
+        Row(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(220.dp)
-                .clip(MaterialTheme.shapes.large)
-                .background(MaterialTheme.colorScheme.surfaceVariant),
-            contentAlignment = Alignment.Center
+                .fillMaxSize()
+                .padding(spacing.medium),
+            horizontalArrangement = Arrangement.spacedBy(spacing.medium)
+        ) {
+            ItemPhoto(
+                photoPath = item.photoPath,
+                contentDescription = "Photo of ${item.name}",
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .clip(MaterialTheme.shapes.large)
+            )
+            // The info side scrolls on its own, the photo stays visible
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(spacing.small)
+            ) {
+                ItemInfo(item)
+            }
+        }
+    } else {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(spacing.medium),
+            verticalArrangement = Arrangement.spacedBy(spacing.small)
         ) {
             ItemPhoto(
                 photoPath = item.photoPath,
@@ -171,40 +194,47 @@ private fun ItemDetails(item: CollectionItem) {
                     .height(220.dp)
                     .clip(MaterialTheme.shapes.large)
             )
+            ItemInfo(item)
         }
+    }
+}
 
-        Text(item.name, style = MaterialTheme.typography.headlineSmall)
+/** Name, category, condition, value, date and notes - shared by both layouts. */
+@Composable
+private fun ItemInfo(item: CollectionItem) {
+    val spacing = MaterialTheme.spacing
 
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(spacing.small),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                item.category,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            ConditionBadge(condition = item.condition)
-        }
+    Text(item.name, style = MaterialTheme.typography.headlineSmall)
 
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(spacing.small),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         Text(
-            displayValue(item.value),
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.secondary
-        )
-
-        Text(
-            "Added ${formatDate(item.dateAdded)}",
-            style = MaterialTheme.typography.bodyMedium,
+            item.category,
+            style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        ConditionBadge(condition = item.condition)
+    }
 
-        if (item.notes.isNotBlank()) {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(spacing.medium)) {
-                    Text("Notes", style = MaterialTheme.typography.titleSmall)
-                    Text(item.notes, style = MaterialTheme.typography.bodyMedium)
-                }
+    Text(
+        displayValue(item.value),
+        style = MaterialTheme.typography.headlineMedium,
+        color = MaterialTheme.colorScheme.secondary
+    )
+
+    Text(
+        "Added ${formatDate(item.dateAdded)}",
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+
+    if (item.notes.isNotBlank()) {
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(spacing.medium)) {
+                Text("Notes", style = MaterialTheme.typography.titleSmall)
+                Text(item.notes, style = MaterialTheme.typography.bodyMedium)
             }
         }
     }
@@ -213,6 +243,17 @@ private fun ItemDetails(item: CollectionItem) {
 @Preview(showBackground = true)
 @Composable
 private fun ItemDetailPreview() {
+    CollectionTrackerTheme {
+        ItemDetailContent(
+            uiState = ItemDetailUiState.Success(DemoData.items.first().copy(id = 1)),
+            onBack = {}, onEditClick = {}, onDeleteConfirmed = {}
+        )
+    }
+}
+
+@Preview(name = "Detail – landscape", widthDp = 840, heightDp = 400, showBackground = true)
+@Composable
+private fun ItemDetailLandscapePreview() {
     CollectionTrackerTheme {
         ItemDetailContent(
             uiState = ItemDetailUiState.Success(DemoData.items.first().copy(id = 1)),

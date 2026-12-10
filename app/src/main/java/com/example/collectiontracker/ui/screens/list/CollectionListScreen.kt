@@ -41,8 +41,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.collectiontracker.ui.util.isWideLayout
 import com.example.collectiontracker.data.local.CollectionItem
 import com.example.collectiontracker.data.local.DemoData
 import com.example.collectiontracker.ui.AppViewModelProvider
@@ -110,16 +114,14 @@ fun CollectionListContent(
     onDismissRandomItem: () -> Unit = {}
 ) {
     val spacing = MaterialTheme.spacing
+    val wide = isWideLayout()
 
     Scaffold(
         topBar = {
             AppTopBar(
                 title = "My Collection",
                 actions = {
-                    IconButton(
-                        onClick = onShuffleClick,
-                        enabled = uiState.totalCount > 0
-                    ) {
+                    IconButton(onClick = onShuffleClick, enabled = uiState.totalCount > 0) {
                         Icon(Icons.Filled.Shuffle, contentDescription = "Show a random item")
                     }
                     IconButton(onClick = onSettingsClick) {
@@ -140,9 +142,28 @@ fun CollectionListContent(
                 .padding(innerPadding)
                 .padding(horizontal = spacing.medium)
         ) {
-            SummaryCard(count = uiState.totalCount, totalValue = uiState.totalValue)
-            Spacer(Modifier.height(spacing.small))
-            SearchField(query = searchQuery, onQueryChange = onSearchQueryChange)
+            if (wide) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.medium),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    SummaryCard(
+                        count = uiState.totalCount,
+                        totalValue = uiState.totalValue,
+                        modifier = Modifier.weight(1f)
+                    )
+                    SearchField(
+                        query = searchQuery,
+                        onQueryChange = onSearchQueryChange,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            } else {
+                SummaryCard(count = uiState.totalCount, totalValue = uiState.totalValue)
+                Spacer(Modifier.height(spacing.small))
+                SearchField(query = searchQuery, onQueryChange = onSearchQueryChange)
+            }
             Spacer(Modifier.height(spacing.small))
 
             when {
@@ -153,16 +174,8 @@ fun CollectionListContent(
                 }
                 uiState.totalCount == 0 -> EmptyCollection(onLoadDemoItems = onLoadDemoItems)
                 uiState.items.isEmpty() -> NoSearchResults(query = searchQuery)
-                else -> {
-                    LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(spacing.small),
-                        contentPadding = PaddingValues(bottom = 88.dp)
-                    ) {
-                        items(uiState.items, key = { it.id }) { item ->
-                            ItemCard(item = item, onClick = { onItemClick(item.id) })
-                        }
-                    }
-                }
+                wide -> ItemGrid(items = uiState.items, onItemClick = onItemClick)
+                else -> ItemList(items = uiState.items, onItemClick = onItemClick)
             }
         }
     }
@@ -179,10 +192,38 @@ fun CollectionListContent(
         )
     }
 }
+
+/** in portrait one column */
 @Composable
-private fun SummaryCard(count: Int, totalValue: Double) {
+private fun ItemList(items: List<CollectionItem>, onItemClick: (Long) -> Unit) {
+    LazyColumn(
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
+        contentPadding = PaddingValues(bottom = 88.dp)   // room for the FAB
+    ) {
+        items(items, key = { it.id }) { item ->
+            ItemCard(item = item, onClick = { onItemClick(item.id) })
+        }
+    }
+}
+
+/** Shows 2 columns on a landscape phone and 3+ on a tablet automatically */
+@Composable
+private fun ItemGrid(items: List<CollectionItem>, onItemClick: (Long) -> Unit) {
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(minSize = 300.dp),
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
+        contentPadding = PaddingValues(bottom = 88.dp)
+    ) {
+        items(items, key = { it.id }) { item ->
+            ItemCard(item = item, onClick = { onItemClick(item.id) })
+        }
+    }
+}
+@Composable
+private fun SummaryCard(count: Int, totalValue: Double,  modifier: Modifier = Modifier) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -218,11 +259,11 @@ private fun SummaryCard(count: Int, totalValue: Double) {
     }
 }
 @Composable
-private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
+private fun SearchField(query: String, onQueryChange: (String) -> Unit, modifier: Modifier = Modifier) {
     OutlinedTextField(
         value = query,
         onValueChange = onQueryChange,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         placeholder = { Text("Search by name or category") },
         leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
         trailingIcon = {
@@ -294,6 +335,7 @@ private fun EmptyCollection(onLoadDemoItems: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(MaterialTheme.spacing.large),
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -338,69 +380,100 @@ private fun RandomItemSheet(
     onDismiss: () -> Unit
 ) {
     val spacing = MaterialTheme.spacing
+    val wide = isWideLayout()
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = spacing.medium)
-                .padding(bottom = spacing.large),
-            verticalArrangement = Arrangement.spacedBy(spacing.small),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                "Your random pick",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary
-            )
-
-            ItemPhoto(
-                photoPath = item.photoPath,
-                contentDescription = "Photo of ${item.name}",
+        if (wide) {
+            // In landscape photo left, info right, so it fits the short screen height
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(180.dp)
-                    .clip(MaterialTheme.shapes.large)
-            )
-
-            Text(
-                item.name,
-                style = MaterialTheme.typography.headlineSmall,
-                textAlign = TextAlign.Center
-            )
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(spacing.small),
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(horizontal = spacing.medium)
+                    .padding(bottom = spacing.large),
+                horizontalArrangement = Arrangement.spacedBy(spacing.medium)
             ) {
-                Text(
-                    item.category,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                ItemPhoto(
+                    photoPath = item.photoPath,
+                    contentDescription = "Photo of ${item.name}",
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(200.dp)
+                        .clip(MaterialTheme.shapes.large)
                 )
-                ConditionBadge(condition = item.condition)
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(spacing.small)
+                ) {
+                    RandomItemInfo(item, onShuffleAgain, onViewItem)
+                }
             }
-
-            Text(
-                displayValue(item.value),
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.secondary
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(spacing.small)
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = spacing.medium)
+                    .padding(bottom = spacing.large),
+                verticalArrangement = Arrangement.spacedBy(spacing.small),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                OutlinedButton(onClick = onShuffleAgain, modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Filled.Shuffle, contentDescription = null)
-                    Spacer(Modifier.width(spacing.small))
-                    Text("Shuffle again")
-                }
-                Button(onClick = onViewItem, modifier = Modifier.weight(1f)) {
-                    Text("View item")
-                }
+                ItemPhoto(
+                    photoPath = item.photoPath,
+                    contentDescription = "Photo of ${item.name}",
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(180.dp)
+                        .clip(MaterialTheme.shapes.large)
+                )
+                RandomItemInfo(item, onShuffleAgain, onViewItem)
             }
+        }
+    }
+}
+
+@Composable
+private fun RandomItemInfo(
+    item: CollectionItem,
+    onShuffleAgain: () -> Unit,
+    onViewItem: () -> Unit
+) {
+    val spacing = MaterialTheme.spacing
+
+    Text(
+        "Your random pick",
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary
+    )
+    Text(item.name, style = MaterialTheme.typography.headlineSmall)
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(spacing.small),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            item.category,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        ConditionBadge(condition = item.condition)
+    }
+    Text(
+        displayValue(item.value),
+        style = MaterialTheme.typography.headlineMedium,
+        color = MaterialTheme.colorScheme.secondary
+    )
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(spacing.small)
+    ) {
+        OutlinedButton(onClick = onShuffleAgain, modifier = Modifier.weight(1f)) {
+            Icon(Icons.Filled.Shuffle, contentDescription = null)
+            Spacer(Modifier.width(spacing.small))
+            Text("Shuffle again")
+        }
+        Button(onClick = onViewItem, modifier = Modifier.weight(1f)) {
+            Text("View item")
         }
     }
 }
@@ -448,6 +521,24 @@ private fun CollectionListEmptyPreview() {
     CollectionTrackerTheme {
         CollectionListContent(
             uiState = CollectionListUiState(isLoading = false),
+            searchQuery = "",
+            onSearchQueryChange = {}, onItemClick = {}, onAddClick = {},
+            onSettingsClick = {}, onLoadDemoItems = {}
+        )
+    }
+}
+
+@Preview(name = "List – landscape", widthDp = 840, heightDp = 400, showBackground = true)
+@Composable
+private fun CollectionListLandscapePreview() {
+    CollectionTrackerTheme(themeMode = ThemeMode.LIGHT) {
+        CollectionListContent(
+            uiState = CollectionListUiState(
+                items = previewItems,
+                totalCount = previewItems.size,
+                totalValue = previewItems.sumOf { it.value },
+                isLoading = false
+            ),
             searchQuery = "",
             onSearchQueryChange = {}, onItemClick = {}, onAddClick = {},
             onSettingsClick = {}, onLoadDemoItems = {}

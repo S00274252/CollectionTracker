@@ -15,10 +15,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.outlined.NoPhotography
@@ -57,6 +61,7 @@ import com.example.collectiontracker.ui.AppViewModelProvider
 import com.example.collectiontracker.ui.components.AppTopBar
 import com.example.collectiontracker.ui.components.ItemPhoto
 import com.example.collectiontracker.ui.theme.spacing
+import com.example.collectiontracker.ui.util.isWideLayout
 
 private fun Context.hasCameraPermission(): Boolean =
     ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) ==
@@ -151,7 +156,8 @@ private fun CameraContent(
             LargeFloatingActionButton(
                 onClick = viewModel::takePhoto,
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
+                    // in landscape right edge, where your thumb is
+                    .align(if (isWideLayout()) Alignment.CenterEnd else Alignment.BottomCenter)
                     .padding(MaterialTheme.spacing.large)
             ) {
                 if (uiState.isCapturing) {
@@ -173,6 +179,7 @@ private fun CameraContent(
     }
 }
 
+/** The captured photo with Retake/Use photo. Buttons go beside the photo in landscape. */
 @Composable
 private fun PhotoReview(
     photoPath: String,
@@ -180,24 +187,49 @@ private fun PhotoReview(
     onUsePhoto: () -> Unit
 ) {
     val spacing = MaterialTheme.spacing
-    Column(modifier = Modifier.fillMaxSize()) {
-        ItemPhoto(
-            photoPath = photoPath,
-            contentDescription = "Captured photo",
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-            maxSizePx = 1600,
-            contentScale = ContentScale.Fit
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(spacing.medium),
-            horizontalArrangement = Arrangement.spacedBy(spacing.small)
-        ) {
-            OutlinedButton(onClick = onRetake, modifier = Modifier.weight(1f)) { Text("Retake") }
-            Button(onClick = onUsePhoto, modifier = Modifier.weight(1f)) { Text("Use photo") }
+
+    if (isWideLayout()) {
+        Row(modifier = Modifier.fillMaxSize()) {
+            ItemPhoto(
+                photoPath = photoPath,
+                contentDescription = "Captured photo",
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+                maxSizePx = 1600,
+                contentScale = ContentScale.Fit
+            )
+            Column(
+                modifier = Modifier
+                    .width(200.dp)
+                    .fillMaxHeight()
+                    .padding(spacing.medium),
+                verticalArrangement = Arrangement.spacedBy(spacing.small, Alignment.CenterVertically)
+            ) {
+                Button(onClick = onUsePhoto, modifier = Modifier.fillMaxWidth()) { Text("Use photo") }
+                OutlinedButton(onClick = onRetake, modifier = Modifier.fillMaxWidth()) { Text("Retake") }
+            }
+        }
+    } else {
+        Column(modifier = Modifier.fillMaxSize()) {
+            ItemPhoto(
+                photoPath = photoPath,
+                contentDescription = "Captured photo",
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                maxSizePx = 1600,
+                contentScale = ContentScale.Fit
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(spacing.medium),
+                horizontalArrangement = Arrangement.spacedBy(spacing.small)
+            ) {
+                OutlinedButton(onClick = onRetake, modifier = Modifier.weight(1f)) { Text("Retake") }
+                Button(onClick = onUsePhoto, modifier = Modifier.weight(1f)) { Text("Use photo") }
+            }
         }
     }
 }
@@ -210,6 +242,7 @@ private fun PermissionRationale(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(MaterialTheme.spacing.large),
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally
