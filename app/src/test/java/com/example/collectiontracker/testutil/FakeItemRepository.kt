@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 
+/** In-memory stand-in for the Room repository, so ViewModel tests need no database */
 class FakeItemRepository : ItemRepository {
 
     /** Public so tests can check exactly what was saved. */

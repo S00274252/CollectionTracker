@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import com.example.collectiontracker.data.PhotoStorage
 
+/** What the user is typing. value is a String until it's saved */
 data class ItemFormState(
     val name: String = "",
     val category: String = "",
@@ -23,6 +24,7 @@ data class ItemFormState(
     val notes: String = ""
 )
 
+/** One message per field, null = valid */
 data class FormErrors(
     val name: String? = null,
     val category: String? = null,
@@ -32,8 +34,10 @@ data class FormErrors(
         get() = name != null || category != null || value != null
 }
 
+/** Parses the value, accepts 25.50 and 25,50 (European style) */
 fun String.toValueOrNull(): Double? = trim().replace(',', '.').toDoubleOrNull()
 
+/** Checks every field. Pure function, easy to unit test */
 fun ItemFormState.validate(): FormErrors {
     val parsedValue = value.toValueOrNull()
     return FormErrors(
@@ -48,6 +52,7 @@ fun ItemFormState.validate(): FormErrors {
     )
 }
 
+/** Form -> database entity. id and dateAdded are kept when editing */
 fun ItemFormState.toItem(
     id: Long = 0,
     dateAdded: Long = System.currentTimeMillis()
@@ -62,6 +67,7 @@ fun ItemFormState.toItem(
     dateAdded = dateAdded
 )
 
+/** Database entity -> form. Shows 350 instead of 350.0 */
 fun CollectionItem.toFormState(): ItemFormState = ItemFormState(
     name = name,
     category = category,
@@ -71,6 +77,7 @@ fun CollectionItem.toFormState(): ItemFormState = ItemFormState(
     notes = notes
 )
 
+/** ViewModel for Add/Edit (CREATE + UPDATE). Form uses mutableStateOf so typing is never delayed */
 class AddEditItemViewModel(
     private val savedStateHandle: SavedStateHandle,
     private val itemRepository: ItemRepository
@@ -80,9 +87,11 @@ class AddEditItemViewModel(
 
     val isNewItem: Boolean = itemId == Screen.AddEditItem.NEW_ITEM_ID
 
+    // private set - the screen can read it but only the ViewModel can change it
     var formState by mutableStateOf(ItemFormState())
         private set
 
+    // Errors hidden until the first Save attempt
     var showErrors by mutableStateOf(false)
         private set
 
@@ -92,19 +101,24 @@ class AddEditItemViewModel(
     var isSaving by mutableStateOf(false)
         private set
 
+    // The form as it was when opened, used to detect unsaved changes
     private var initialFormState by mutableStateOf(ItemFormState())
 
+    // Original item when editing, keeps its id and dateAdded
     private var originalItem: CollectionItem? = null
 
+    // True once saved, so onCleared doesn't delete the new photo
     private var saved = false
 
     val errors: FormErrors
         get() = formState.validate()
 
+    // data class == compares every field
     val hasUnsavedChanges: Boolean
         get() = formState != initialFormState
 
     init {
+        // Edit mode - load the item once and fill the form
         if (!isNewItem) {
             viewModelScope.launch {
                 val item = itemRepository.getItemStream(itemId).first()
@@ -117,9 +131,11 @@ class AddEditItemViewModel(
             }
         }
     }
+    /** Event - any field changed */
     fun updateForm(newState: ItemFormState) {
         formState = newState
     }
+    /** New photo from the camera. Deletes a replaced unsaved photo, the original is kept until Save */
     fun onPhotoTaken(path: String) {
         val previous = formState.photoPath
         if (previous != null && previous != originalItem?.photoPath) {
@@ -127,8 +143,9 @@ class AddEditItemViewModel(
         }
         formState = formState.copy(photoPath = path)
     }
+    /** Event - Save pressed. true = saved, false = invalid */
     suspend fun saveItem(): Boolean {
-        if (isSaving) return false
+        if (isSaving) return false   // ignore double taps
         if (formState.validate().hasErrors) {
             showErrors = true
             return false
@@ -138,11 +155,13 @@ class AddEditItemViewModel(
         try {
             val original = originalItem
             if (original == null) {
-                itemRepository.insertItem(formState.toItem())
+                itemRepository.insertItem(formState.toItem())   // CREATE
             } else {
+                // UPDATE
                 itemRepository.updateItem(
                     formState.toItem(id = original.id, dateAdded = original.dateAdded)
                 )
+                // Photo was replaced, old file no longer used
                 if (original.photoPath != null && original.photoPath != formState.photoPath) {
                     PhotoStorage.deletePhoto(original.photoPath)
                 }
@@ -151,9 +170,11 @@ class AddEditItemViewModel(
             saved = true
             return true
         } finally {
+            // Runs even if the database throws, so Save never stays disabled
             isSaving = false
         }
     }
+    /** Screen left without saving - delete the new photo so no orphan file is left */
     override fun onCleared() {
         if (!saved) {
             val newPhoto = formState.photoPath

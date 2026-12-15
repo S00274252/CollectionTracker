@@ -63,9 +63,12 @@ import com.example.collectiontracker.ui.components.ItemPhoto
 import com.example.collectiontracker.ui.theme.spacing
 import com.example.collectiontracker.ui.util.isWideLayout
 
+/** True if camera permission is already granted */
 private fun Context.hasCameraPermission(): Boolean =
     ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) ==
             PackageManager.PERMISSION_GRANTED
+
+/** Handles the camera permission, then shows the preview, capture button and review step */
 @Composable
 fun CameraScreen(
     onBack: () -> Unit,
@@ -74,8 +77,10 @@ fun CameraScreen(
 ) {
     val context = LocalContext.current
     var hasPermission by remember { mutableStateOf(context.hasCameraPermission()) }
+    // Don't ask again just because the screen rotated
     var permissionAsked by rememberSaveable { mutableStateOf(false) }
 
+    // Shows the system permission dialog and gives back the answer
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -83,12 +88,14 @@ fun CameraScreen(
         permissionAsked = true
     }
 
+    // Ask automatically the first time
     LaunchedEffect(Unit) {
         if (!hasPermission && !permissionAsked) {
             permissionLauncher.launch(Manifest.permission.CAMERA)
         }
     }
 
+    // Check again when coming back from system Settings
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         hasPermission = context.hasCameraPermission()
     }
@@ -107,6 +114,7 @@ fun CameraScreen(
                 PermissionRationale(
                     onRequestPermission = { permissionLauncher.launch(Manifest.permission.CAMERA) },
                     onOpenSettings = {
+                        // Blocked twice - only option is the app's page in system Settings
                         val intent = Intent(
                             Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                             Uri.fromParts("package", context.packageName, null)
@@ -119,6 +127,7 @@ fun CameraScreen(
     }
 }
 
+/** Live preview + capture button, or the review step after a photo */
 @Composable
 private fun CameraContent(
     viewModel: CameraViewModel,
@@ -129,6 +138,7 @@ private fun CameraContent(
     val lifecycleOwner = LocalLifecycleOwner.current
     val rotation = LocalView.current.display?.rotation ?: Surface.ROTATION_0
 
+    // Bind the camera while on screen, runs again after rotation
     LaunchedEffect(lifecycleOwner, rotation) {
         viewModel.bindToCamera(lifecycleOwner, rotation)
     }
@@ -144,7 +154,7 @@ private fun CameraContent(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black)
+                .background(Color.Black)   // black behind the camera image in both themes
         ) {
             surfaceRequest?.let { request ->
                 CameraXViewfinder(
@@ -169,6 +179,7 @@ private fun CameraContent(
         }
     }
 
+    // Error dialog - no camera, capture failed
     uiState.errorMessage?.let { message ->
         AlertDialog(
             onDismissRequest = viewModel::dismissError,
@@ -234,6 +245,7 @@ private fun PhotoReview(
     }
 }
 
+/** Shown without camera permission, explains why it's needed */
 @Composable
 private fun PermissionRationale(
     onRequestPermission: () -> Unit,

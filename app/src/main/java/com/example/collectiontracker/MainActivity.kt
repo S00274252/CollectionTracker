@@ -34,6 +34,7 @@ import kotlinx.coroutines.delay
 /** Values stay hidden this long after the sensor is uncovered, so they don't flash back instantly. */
 private const val REVEAL_DELAY_MS = 3_000L
 
+/** Single activity, every screen is a composable inside the NavHost */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

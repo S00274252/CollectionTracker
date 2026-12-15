@@ -20,6 +20,10 @@ import com.example.collectiontracker.data.PhotoStorage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+/**
+ * Shows an item's photo from disk, or a placeholder icon.
+ * @param maxSizePx small for thumbnails, bigger for full views
+ */
 @Composable
 fun ItemPhoto(
     photoPath: String?,
@@ -28,6 +32,7 @@ fun ItemPhoto(
     maxSizePx: Int = 1024,
     contentScale: ContentScale = ContentScale.Crop
 ) {
+    // Loads in the background so a slow disk read never freezes the UI
     val bitmap by produceState<ImageBitmap?>(initialValue = null, photoPath, maxSizePx) {
         value = if (photoPath == null) {
             null
@@ -42,7 +47,7 @@ fun ItemPhoto(
         modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center
     ) {
-        val image = bitmap
+        val image = bitmap   // local copy so Kotlin can smart-cast it
         if (image != null) {
             Image(
                 bitmap = image,

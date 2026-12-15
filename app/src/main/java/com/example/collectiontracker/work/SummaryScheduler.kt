@@ -46,6 +46,7 @@ fun millisUntilNextSundayEvening(
     return target.timeInMillis - nowMillis
 }
 
+/** Real scheduler using WorkManager */
 class WorkManagerSummaryScheduler(context: Context) : SummaryScheduler {
 
     private val workManager = WorkManager.getInstance(context)

@@ -7,6 +7,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+/** Spacing scale so padding stays consistent across screens */
 @Immutable
 data class Spacing(
     val extraSmall: Dp = 4.dp,
@@ -18,6 +19,7 @@ data class Spacing(
 
 val LocalSpacing = staticCompositionLocalOf { Spacing() }
 
+/** Use as MaterialTheme.spacing.medium */
 val MaterialTheme.spacing: Spacing
     @Composable
     @ReadOnlyComposable

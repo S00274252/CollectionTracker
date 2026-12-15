@@ -61,8 +61,10 @@ import androidx.compose.ui.unit.dp
 import com.example.collectiontracker.ui.components.ItemPhoto
 import com.example.collectiontracker.ui.util.isWideLayout
 
+/** Quick-pick categories shown as chips */
 private val CATEGORY_SUGGESTIONS = listOf("Trading cards", "Sneakers", "Vinyl", "Lego")
 
+/** Stateful - connects the ViewModel to the form */
 @Composable
 fun AddEditItemScreen(
     onBack: () -> Unit,
@@ -74,6 +76,7 @@ fun AddEditItemScreen(
 ) {
     val scope = rememberCoroutineScope()
 
+    // Photo path from the Camera screen - pass it to the ViewModel once, then clear it
     LaunchedEffect(photoResult) {
         if (photoResult != null) {
             viewModel.onPhotoTaken(photoResult)
@@ -84,6 +87,7 @@ fun AddEditItemScreen(
     AddEditItemContent(
         isNewItem = viewModel.isNewItem,
         formState = viewModel.formState,
+        // Only real errors after the user has tried to save
         errors = if (viewModel.showErrors) viewModel.errors else FormErrors(),
         isLoading = viewModel.isLoading,
         isSaving = viewModel.isSaving,
@@ -118,6 +122,7 @@ fun AddEditItemContent(
     val wide = isWideLayout()
     var showDiscardDialog by rememberSaveable { mutableStateOf(false) }
 
+    // Leaving with unsaved changes asks first
     val requestExit: () -> Unit = {
         if (hasUnsavedChanges) {
             showDiscardDialog = true
@@ -125,6 +130,7 @@ fun AddEditItemContent(
             onCancel()
         }
     }
+    // Also catch the system back gesture
     BackHandler(enabled = hasUnsavedChanges) { showDiscardDialog = true }
 
     Scaffold(

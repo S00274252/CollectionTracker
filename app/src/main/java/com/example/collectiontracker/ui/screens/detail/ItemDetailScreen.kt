@@ -53,6 +53,7 @@ import com.example.collectiontracker.ui.util.displayValue
 import com.example.collectiontracker.ui.util.isWideLayout
 import kotlinx.coroutines.launch
 
+/** Stateful - connects the ViewModel to the UI */
 @Composable
 fun ItemDetailScreen(
     onBack: () -> Unit,
@@ -61,6 +62,7 @@ fun ItemDetailScreen(
     viewModel: ItemDetailViewModel = viewModel(factory = AppViewModelProvider.Factory)
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    // Coroutine scope tied to this screen, for the suspend deleteItem()
     val scope = rememberCoroutineScope()
 
     ItemDetailContent(
@@ -69,13 +71,14 @@ fun ItemDetailScreen(
         onEditClick = onEditClick,
         onDeleteConfirmed = {
             scope.launch {
-                viewModel.deleteItem()
-                onDeleted()
+                viewModel.deleteItem()   // wait for the database
+                onDeleted()              // then leave the screen
             }
         }
     )
 }
 
+/** Stateless - draws the given state */
 @Composable
 fun ItemDetailContent(
     uiState: ItemDetailUiState,
@@ -83,6 +86,7 @@ fun ItemDetailContent(
     onEditClick: (Long) -> Unit,
     onDeleteConfirmed: () -> Unit
 ) {
+    // rememberSaveable keeps the dialog open through rotation
     var showDeleteDialog by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
@@ -91,6 +95,7 @@ fun ItemDetailContent(
                 title = "Item details",
                 onBack = onBack,
                 actions = {
+                    // Edit/Delete only when an item is loaded
                     if (uiState is ItemDetailUiState.Success) {
                         IconButton(onClick = { onEditClick(uiState.item.id) }) {
                             Icon(Icons.Filled.Edit, contentDescription = "Edit item")
@@ -108,6 +113,7 @@ fun ItemDetailContent(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
+            // All 3 states handled
             when (uiState) {
                 is ItemDetailUiState.Loading ->
                     CircularProgressIndicator(Modifier.align(Alignment.Center))
@@ -123,6 +129,7 @@ fun ItemDetailContent(
             }
         }
     }
+    // Confirmation before a destructive action
     if (showDeleteDialog && uiState is ItemDetailUiState.Success) {
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },

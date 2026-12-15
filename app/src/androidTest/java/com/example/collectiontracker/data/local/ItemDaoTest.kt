@@ -32,8 +32,9 @@ class ItemDaoTest {
     @Before
     fun createDatabase() {
         val context = ApplicationProvider.getApplicationContext<Context>()
+        // In-memory database - empty for every test, never touches the real collection
         database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
-            .allowMainThreadQueries()
+            .allowMainThreadQueries()   // fine in tests only
             .build()
         dao = database.itemDao()
     }

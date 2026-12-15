@@ -1,5 +1,6 @@
 package com.example.collectiontracker.data.local
 
+/** Sample items for testing and the demo. id is 0 so Room generates real IDs */
 object DemoData {
     val items = listOf(
         CollectionItem(

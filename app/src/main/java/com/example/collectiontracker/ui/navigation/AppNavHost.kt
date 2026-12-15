@@ -15,6 +15,7 @@ import com.example.collectiontracker.ui.screens.edit.AddEditItemScreen
 import com.example.collectiontracker.ui.screens.list.CollectionListScreen
 import com.example.collectiontracker.ui.screens.settings.SettingsScreen
 
+/** Navigation graph. Screens only get callbacks, they never touch the NavController */
 @Composable
 fun AppNavHost(
     navController: NavHostController,
@@ -25,6 +26,7 @@ fun AppNavHost(
         startDestination = Screen.CollectionList.route,
         modifier = modifier
     ) {
+        // Collection List (start destination)
         composable(Screen.CollectionList.route) {
             CollectionListScreen(
                 onItemClick = { id ->
@@ -34,11 +36,13 @@ fun AppNavHost(
                     navController.navigate(Screen.AddEditItem.createRoute())
                 },
                 onSettingsClick = {
+                    // launchSingleTop - tapping twice doesn't stack two copies
                     navController.navigate(Screen.Settings.route) { launchSingleTop = true }
                 }
             )
         }
 
+        // Item Detail - arguments put itemId into the ViewModel's SavedStateHandle
         composable(
             route = Screen.ItemDetail.route,
             arguments = listOf(
@@ -54,6 +58,7 @@ fun AppNavHost(
             )
         }
 
+        // Add / Edit - optional itemId, default = new item
         composable(
             route = Screen.AddEditItem.route,
             arguments = listOf(
@@ -63,6 +68,7 @@ fun AppNavHost(
                 }
             )
         ) { backStackEntry ->
+            // Photo path the Camera screen put into this entry's SavedStateHandle
             val photoResult by backStackEntry.savedStateHandle
                 .getStateFlow<String?>(Screen.Camera.RESULT_PHOTO_PATH, null)
                 .collectAsStateWithLifecycle()
@@ -78,10 +84,12 @@ fun AppNavHost(
             )
         }
 
+        // Camera
         composable(Screen.Camera.route) {
             CameraScreen(
                 onBack = { navController.navigateUp() },
                 onPhotoTaken = { path ->
+                    // Send the result to the previous screen (Add/Edit), then go back
                     navController.previousBackStackEntry
                         ?.savedStateHandle
                         ?.set(Screen.Camera.RESULT_PHOTO_PATH, path)

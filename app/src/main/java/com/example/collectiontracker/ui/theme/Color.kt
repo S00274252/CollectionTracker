@@ -2,6 +2,8 @@ package com.example.collectiontracker.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
+// Light theme. Each onX colour is the text/icon colour drawn on top of X
+
 // Primary
 val PrimaryLight = Color(0xFF00696E)
 val OnPrimaryLight = Color(0xFFFFFFFF)

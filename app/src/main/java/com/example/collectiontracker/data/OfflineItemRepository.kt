@@ -4,6 +4,7 @@ import com.example.collectiontracker.data.local.CollectionItem
 import com.example.collectiontracker.data.local.ItemDao
 import kotlinx.coroutines.flow.Flow
 
+/** Repository backed by the local Room database. Each function delegates to the DAO */
 class OfflineItemRepository(private val itemDao: ItemDao) : ItemRepository {
 
     override fun getAllItemsStream(): Flow<List<CollectionItem>> = itemDao.getAllItems()

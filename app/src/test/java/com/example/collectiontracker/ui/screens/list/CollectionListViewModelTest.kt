@@ -19,6 +19,7 @@ import org.junit.Rule
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
+/** Tests the List ViewModel (search, totals, shuffle) with a fake repository */
 class CollectionListViewModelTest {
 
     @get:Rule

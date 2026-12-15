@@ -26,30 +26,38 @@ import kotlinx.coroutines.withContext
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
+/** Everything the camera screen shows besides the live preview */
 data class CameraUiState(
     val isCapturing: Boolean = false,
-    val capturedPhotoPath: String? = null,
+    val capturedPhotoPath: String? = null,   // not null = show the review step
     val errorMessage: String? = null
 )
 
+/** Owns the CameraX use cases, so they and the captured photo survive rotation */
 class CameraViewModel(private val appContext: Context) : ViewModel() {
+    // CameraXViewfinder draws the preview into this
     private val _surfaceRequest = MutableStateFlow<SurfaceRequest?>(null)
     val surfaceRequest: StateFlow<SurfaceRequest?> = _surfaceRequest.asStateFlow()
 
     private val _uiState = MutableStateFlow(CameraUiState())
     val uiState: StateFlow<CameraUiState> = _uiState.asStateFlow()
 
+    // Set on Use photo, so the file isn't deleted in onCleared
     private var photoAccepted = false
 
+    // Use case 1 - live preview
     private val preview = Preview.Builder().build().apply {
         setSurfaceProvider { request -> _surfaceRequest.value = request }
     }
 
+    // Use case 2 - photo capture
     private val imageCapture = ImageCapture.Builder()
         .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
         .build()
 
+    /** Connects the camera to the screen's lifecycle. Released when the effect is cancelled */
     suspend fun bindToCamera(lifecycleOwner: LifecycleOwner, displayRotation: Int) {
+        // Current rotation so photos come out the right way up
         preview.targetRotation = displayRotation
         imageCapture.targetRotation = displayRotation
 
@@ -62,8 +70,9 @@ class CameraViewModel(private val appContext: Context) : ViewModel() {
                 preview,
                 imageCapture
             )
-            awaitCancellation()
+            awaitCancellation()   // stay bound until the composable leaves
         } catch (e: IllegalArgumentException) {
+            // Device has no back camera
             _uiState.update { it.copy(errorMessage = "No camera available on this device.") }
         } finally {
             provider.unbindAll()
@@ -71,8 +80,9 @@ class CameraViewModel(private val appContext: Context) : ViewModel() {
         }
     }
 
+    /** Event - capture button pressed */
     fun takePhoto() {
-        if (_uiState.value.isCapturing) return
+        if (_uiState.value.isCapturing) return   // ignore double taps
         _uiState.update { it.copy(isCapturing = true) }
 
         viewModelScope.launch {
@@ -87,6 +97,7 @@ class CameraViewModel(private val appContext: Context) : ViewModel() {
         }
     }
 
+    /** Turns the CameraX callback into a suspend function, then saves the photo upright */
     private suspend fun captureToFile(): String {
         val image: ImageProxy = suspendCancellableCoroutine { continuation ->
             imageCapture.takePicture(
@@ -103,8 +114,9 @@ class CameraViewModel(private val appContext: Context) : ViewModel() {
             )
         }
 
+        // Image processing is slow, keep it off the main thread
         return withContext(Dispatchers.IO) {
-            image.use { proxy ->
+            image.use { proxy ->   // use closes the ImageProxy so the camera can reuse it
                 val file = PhotoStorage.createPhotoFile(appContext)
                 PhotoStorage.saveUpright(proxy.toBitmap(), proxy.imageInfo.rotationDegrees, file)
                 file.absolutePath
@@ -112,11 +124,13 @@ class CameraViewModel(private val appContext: Context) : ViewModel() {
         }
     }
 
+    /** Event - Retake. Deletes the rejected photo */
     fun retake() {
         PhotoStorage.deletePhoto(_uiState.value.capturedPhotoPath)
         _uiState.update { it.copy(capturedPhotoPath = null) }
     }
 
+    /** Event - Use photo. Returns the path to send back to the form */
     fun acceptPhoto(): String? {
         photoAccepted = true
         return _uiState.value.capturedPhotoPath
@@ -126,6 +140,7 @@ class CameraViewModel(private val appContext: Context) : ViewModel() {
         _uiState.update { it.copy(errorMessage = null) }
     }
 
+    /** Left without accepting - delete the photo so no orphan file is left */
     override fun onCleared() {
         if (!photoAccepted) PhotoStorage.deletePhoto(_uiState.value.capturedPhotoPath)
         super.onCleared()

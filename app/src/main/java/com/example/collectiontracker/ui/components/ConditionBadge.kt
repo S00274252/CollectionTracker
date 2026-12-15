@@ -12,6 +12,7 @@ import com.example.collectiontracker.ui.theme.spacing
 import com.example.collectiontracker.data.local.ItemCondition
 import com.example.collectiontracker.ui.theme.conditionColors
 
+/** Small pill-shaped label */
 @Composable
 fun ConditionBadge(text: String, background: Color, textColor: Color) {
     Text(
@@ -27,9 +28,11 @@ fun ConditionBadge(text: String, background: Color, textColor: Color) {
     )
 }
 
+/** Badge for an item's condition. Has a text label so colour is never the only signal */
 @Composable
 fun ConditionBadge(condition: ItemCondition) {
     val colors = MaterialTheme.conditionColors
+    // when must cover every enum value
     val background = when (condition) {
         ItemCondition.MINT -> colors.mint
         ItemCondition.GOOD -> colors.good

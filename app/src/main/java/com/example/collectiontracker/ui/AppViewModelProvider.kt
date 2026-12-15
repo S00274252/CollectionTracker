@@ -12,12 +12,14 @@ import com.example.collectiontracker.ui.screens.list.CollectionListViewModel
 import com.example.collectiontracker.ui.screens.camera.CameraViewModel
 import com.example.collectiontracker.ui.screens.settings.SettingsViewModel
 
+/** Builds every ViewModel with its dependencies (manual dependency injection) */
 object AppViewModelProvider {
     val Factory = viewModelFactory {
         initializer {
             CollectionListViewModel(collectionTrackerApp().container.itemRepository)
         }
         initializer {
+            // createSavedStateHandle gives the ViewModel the navigation arguments (itemId)
             ItemDetailViewModel(
                 createSavedStateHandle(),
                 collectionTrackerApp().container.itemRepository
@@ -44,5 +46,6 @@ object AppViewModelProvider {
     }
 }
 
+/** Gets the Application so each initializer can reach the AppContainer */
 fun CreationExtras.collectionTrackerApp(): CollectionTrackerApp =
     this[AndroidViewModelFactory.APPLICATION_KEY] as CollectionTrackerApp

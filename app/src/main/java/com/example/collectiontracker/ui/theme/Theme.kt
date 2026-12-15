@@ -10,6 +10,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
+// Light colour scheme built from Color.kt
 private val LightColors = lightColorScheme(
     primary = PrimaryLight,
     onPrimary = OnPrimaryLight,
@@ -35,6 +36,7 @@ private val LightColors = lightColorScheme(
     onSurfaceVariant = OnSurfaceVariantLight,
     outline = OutlineLight
 )
+// Dark colour scheme - same roles, lighter tones
 private val DarkColors = darkColorScheme(
     primary = PrimaryDark,
     onPrimary = OnPrimaryDark,
@@ -61,12 +63,17 @@ private val DarkColors = darkColorScheme(
     outline = OutlineDark
 )
 
+/**
+ * Root theme for the whole app.
+ * @param dynamicColor off so the app's own colours always show
+ */
 @Composable
 fun CollectionTrackerTheme(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
+   // Light or dark from the user's choice
    val darkTheme = when (themeMode) {
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
         ThemeMode.LIGHT -> false
@@ -84,6 +91,7 @@ fun CollectionTrackerTheme(
 
     val conditionColors = if (darkTheme) DarkConditionColors else LightConditionColors
 
+    // Provide the custom colours and spacing to everything inside the theme
     CompositionLocalProvider(
         LocalConditionColors provides conditionColors,
         LocalSpacing provides Spacing()

@@ -69,6 +69,7 @@ import com.example.collectiontracker.ui.util.displayValue
 import androidx.compose.material.icons.outlined.Lock
 import com.example.collectiontracker.ui.util.LocalHideValues
 
+/** Stateful - gets the ViewModel and turns its StateFlows into Compose state */
 @Composable
 fun CollectionListScreen(
     onItemClick: (Long) -> Unit,
@@ -81,6 +82,7 @@ fun CollectionListScreen(
     val randomItem by viewModel.randomItem.collectAsStateWithLifecycle()
     val haptic = LocalHapticFeedback.current
 
+    // Accelerometer, only listens when there's something to pick
     ShakeEffect(enabled = uiState.totalCount > 0) {
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)  // a buzz confirms the shake
         viewModel.showRandomItem()
@@ -100,6 +102,7 @@ fun CollectionListScreen(
     )
 }
 
+/** Stateless - draws what it's given and reports events, easy to preview and test */
 @Composable
 fun CollectionListContent(
     uiState: CollectionListUiState,
@@ -174,12 +177,14 @@ fun CollectionListContent(
                 }
                 uiState.totalCount == 0 -> EmptyCollection(onLoadDemoItems = onLoadDemoItems)
                 uiState.items.isEmpty() -> NoSearchResults(query = searchQuery)
+                // Grid in landscape, list in portrait
                 wide -> ItemGrid(items = uiState.items, onItemClick = onItemClick)
                 else -> ItemList(items = uiState.items, onItemClick = onItemClick)
             }
         }
     }
 
+    // Random pick sheet, shown whenever randomItem isn't null
     randomItem?.let { item ->
         RandomItemSheet(
             item = item,
@@ -220,6 +225,7 @@ private fun ItemGrid(items: List<CollectionItem>, onItemClick: (Long) -> Unit) {
         }
     }
 }
+/** Top card - number of items and total value */
 @Composable
 private fun SummaryCard(count: Int, totalValue: Double,  modifier: Modifier = Modifier) {
     Card(
@@ -258,6 +264,7 @@ private fun SummaryCard(count: Int, totalValue: Double,  modifier: Modifier = Mo
         }
     }
 }
+/** Search bar, filters by name or category */
 @Composable
 private fun SearchField(query: String, onQueryChange: (String) -> Unit, modifier: Modifier = Modifier) {
     OutlinedTextField(
@@ -267,6 +274,7 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit, modifier
         placeholder = { Text("Search by name or category") },
         leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
         trailingIcon = {
+            // Clear button only when there is text
             if (query.isNotEmpty()) {
                 IconButton(onClick = { onQueryChange("") }) {
                     Icon(Icons.Filled.Clear, contentDescription = "Clear search")
@@ -276,6 +284,7 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit, modifier
         singleLine = true
     )
 }
+/** One row - thumbnail, name, category, condition and value */
 @Composable
 private fun ItemCard(item: CollectionItem, onClick: () -> Unit) {
     val spacing = MaterialTheme.spacing
@@ -330,6 +339,7 @@ private fun ItemCard(item: CollectionItem, onClick: () -> Unit) {
         }
     }
 }
+/** Shown when the database has no items */
 @Composable
 private fun EmptyCollection(onLoadDemoItems: () -> Unit) {
     Column(
@@ -355,6 +365,7 @@ private fun EmptyCollection(onLoadDemoItems: () -> Unit) {
         Button(onClick = onLoadDemoItems) { Text("Load demo items") }
     }
 }
+/** Shown when items exist but none match the search */
 @Composable
 private fun NoSearchResults(query: String) {
     Box(
@@ -371,6 +382,7 @@ private fun NoSearchResults(query: String) {
     }
 }
 
+/** Bottom sheet with the randomly picked item */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RandomItemSheet(
@@ -433,6 +445,7 @@ private fun RandomItemSheet(
     }
 }
 
+/** Text and buttons of the sheet, shared by both layouts */
 @Composable
 private fun RandomItemInfo(
     item: CollectionItem,
@@ -477,6 +490,9 @@ private fun RandomItemInfo(
         }
     }
 }
+// Previews
+
+// Unique IDs - LazyColumn keys must be unique or the preview crashes
 private val previewItems = DemoData.items.mapIndexed { index, item -> item.copy(id = index + 1L) }
 
 @Preview(name = "List – light", showBackground = true)
